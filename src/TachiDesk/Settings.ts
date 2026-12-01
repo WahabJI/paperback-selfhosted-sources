@@ -8,6 +8,7 @@ import {
 
 import {
     DEFAULT_SERVER_SOURCE,
+    describeServerTest,
     fetchServerCategories,
     fetchServerSources,
     getAuthState,
@@ -51,8 +52,7 @@ import {
     setUpdatedRowState,
     setUpdatedRowStyle,
     setUsername,
-    styleResolver,
-    testRequest
+    styleResolver
 } from "./Common"
 
 // ---------------------------------------------------------------------------
@@ -74,16 +74,30 @@ export function retain<T>(value: T): T {
     return value
 }
 
-const createBinding = (binding: Parameters<typeof App.createDUIBinding>[0]) => retain(App.createDUIBinding(binding))
+// Every DUI object the settings screens create goes through here so it is held (see retain).
+export const ui = {
+    createDUIBinding: (o: Parameters<typeof App.createDUIBinding>[0]) => retain(App.createDUIBinding(o)),
+    createDUIButton: (o: Parameters<typeof App.createDUIButton>[0]) => retain(App.createDUIButton(o)),
+    createDUIForm: (o: Parameters<typeof App.createDUIForm>[0]) => retain(App.createDUIForm(o)),
+    createDUIInputField: (o: Parameters<typeof App.createDUIInputField>[0]) => retain(App.createDUIInputField(o)),
+    createDUILabel: (o: Parameters<typeof App.createDUILabel>[0]) => retain(App.createDUILabel(o)),
+    createDUINavigationButton: (o: Parameters<typeof App.createDUINavigationButton>[0]) => retain(App.createDUINavigationButton(o)),
+    createDUISection: (o: Parameters<typeof App.createDUISection>[0]) => retain(App.createDUISection(o)),
+    createDUISecureInputField: (o: Parameters<typeof App.createDUISecureInputField>[0]) => retain(App.createDUISecureInputField(o)),
+    createDUISelect: (o: Parameters<typeof App.createDUISelect>[0]) => retain(App.createDUISelect(o)),
+    createDUIStepper: (o: Parameters<typeof App.createDUIStepper>[0]) => retain(App.createDUIStepper(o)),
+    createDUISwitch: (o: Parameters<typeof App.createDUISwitch>[0]) => retain(App.createDUISwitch(o))
+}
+
 
 // ---------------------------------------------------------------------------
 // Server settings page (URL + Auth)
 // ---------------------------------------------------------------------------
 export const serverAddressSettings = (stateManager: SourceStateManager, requestManager: RequestManager): DUINavigationButton => {
-    return App.createDUINavigationButton({
+    return ui.createDUINavigationButton({
         id: "serverSettings",
         label: "Server Settings",
-        form: App.createDUIForm({
+        form: ui.createDUIForm({
             onSubmit: async () => {
                 await setServerURL(stateManager, await getServerURL(stateManager), false)
 
@@ -99,17 +113,17 @@ export const serverAddressSettings = (stateManager: SourceStateManager, requestM
                 }
             },
             sections: async () => {
-                let testResults = "Click on the button!"
+                let testResults = "Tap Test Server to check the connection and login"
                 return [
-                    App.createDUISection({
+                    ui.createDUISection({
                         id: "urlSection",
                         header: "Server Address",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUIInputField({
+                            ui.createDUIInputField({
                                 id: "urlInputField",
                                 label: "Server URL",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getServerURL(stateManager)
                                     },
@@ -118,39 +132,34 @@ export const serverAddressSettings = (stateManager: SourceStateManager, requestM
                                     }
                                 })
                             }),
-                            App.createDUIButton({
+                            ui.createDUIButton({
                                 id: "testServerButton",
                                 label: "Test Server",
                                 onTap: async () => {
                                     console.log('Testing server');
                                     try {
-                                        const value = await testRequest(stateManager, requestManager)
-                                        if (value instanceof Error) {
-                                            testResults = `Error: ${value.message}`
-                                        } else {
-                                            testResults = `Response: ${JSON.stringify(value)}`
-                                        }
+                                        testResults = await describeServerTest(stateManager, requestManager)
                                     } catch (e) {
-                                        testResults = `Error: ${e instanceof Error ? e.message : String(e)}`
+                                        testResults = `FAILED: ${e instanceof Error ? e.message : String(e)}`
                                     }
                                     console.log(`Test results: ${testResults}`)
                                 }
                             }),
-                            App.createDUILabel({
+                            ui.createDUILabel({
                                 id: "test_label",
                                 label: testResults,
                             })
                         ]
                     }),
-                    App.createDUISection({
+                    ui.createDUISection({
                         id: "authSettings",
                         header: "Authorization",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            ui.createDUISwitch({
                                 id: "authStateSwitch",
                                 label: "Enabled",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getAuthState(stateManager)
                                     },
@@ -159,10 +168,10 @@ export const serverAddressSettings = (stateManager: SourceStateManager, requestM
                                     }
                                 })
                             }),
-                            App.createDUIInputField({
+                            ui.createDUIInputField({
                                 id: "UsernameInputField",
                                 label: "Username",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getUsername(stateManager)
                                     },
@@ -171,10 +180,10 @@ export const serverAddressSettings = (stateManager: SourceStateManager, requestM
                                     }
                                 })
                             }),
-                            App.createDUISecureInputField({
+                            ui.createDUISecureInputField({
                                 id: "passwordInputField",
                                 label: "Password",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getPassword(stateManager)
                                     },
@@ -195,22 +204,22 @@ export const serverAddressSettings = (stateManager: SourceStateManager, requestM
 // Homepage settings page
 // ---------------------------------------------------------------------------
 export const HomepageSettings = (stateManager: SourceStateManager, _requestManager: RequestManager): DUINavigationButton => {
-    return App.createDUINavigationButton({
+    return ui.createDUINavigationButton({
         id: "homepageSettings",
         label: "Homepage Settings",
-        form: App.createDUIForm({
+        form: ui.createDUIForm({
             sections: async () => {
                 return [
-                    App.createDUISection({
+                    ui.createDUISection({
                         id: "mangaPerRowSection",
                         header: "Manga Per Row",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUIStepper({
+                            ui.createDUIStepper({
                                 id: "mangaPerRowStepper",
                                 label: "",
                                 min: 0,
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getMangaPerRow(stateManager)
                                     },
@@ -221,15 +230,15 @@ export const HomepageSettings = (stateManager: SourceStateManager, _requestManag
                             })
                         ]
                     }),
-                    App.createDUISection({
+                    ui.createDUISection({
                         id: "updatedRowSection",
                         header: "Updated Feed",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            ui.createDUISwitch({
                                 id: "updatedRowStateSwitch",
                                 label: "Show",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getUpdatedRowState(stateManager)
                                     },
@@ -238,12 +247,12 @@ export const HomepageSettings = (stateManager: SourceStateManager, _requestManag
                                     }
                                 })
                             }),
-                            App.createDUISelect({
+                            ui.createDUISelect({
                                 id: "updatedRowStyleSelect",
                                 label: "Style",
                                 options: rowStyles,
                                 allowsMultiselect: false,
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getUpdatedRowStyle(stateManager)
                                     },
@@ -255,15 +264,15 @@ export const HomepageSettings = (stateManager: SourceStateManager, _requestManag
                             })
                         ]
                     }),
-                    App.createDUISection({
+                    ui.createDUISection({
                         id: "categoryRowSection",
                         header: "Library Categories",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            ui.createDUISwitch({
                                 id: "categoryRowStateSwitch",
                                 label: "Show",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getCategoryRowState(stateManager)
                                     },
@@ -272,12 +281,12 @@ export const HomepageSettings = (stateManager: SourceStateManager, _requestManag
                                     }
                                 })
                             }),
-                            App.createDUISelect({
+                            ui.createDUISelect({
                                 id: "categoryRowStyleSelect",
                                 label: "Style",
                                 options: rowStyles,
                                 allowsMultiselect: false,
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getCategoryRowStyle(stateManager)
                                     },
@@ -289,15 +298,15 @@ export const HomepageSettings = (stateManager: SourceStateManager, _requestManag
                             }),
                         ]
                     }),
-                    App.createDUISection({
+                    ui.createDUISection({
                         id: "sourceRowSection",
                         header: "Sources",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            ui.createDUISwitch({
                                 id: "sourceRowStateSwitch",
                                 label: "Show",
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getSourceRowState(stateManager)
                                     },
@@ -306,12 +315,12 @@ export const HomepageSettings = (stateManager: SourceStateManager, _requestManag
                                     }
                                 })
                             }),
-                            App.createDUISelect({
+                            ui.createDUISelect({
                                 id: "sourceRowStyleSelect",
                                 label: "Style",
                                 options: rowStyles,
                                 allowsMultiselect: false,
-                                value: createBinding({
+                                value: ui.createDUIBinding({
                                     async get() {
                                         return await getSourceRowStyle(stateManager)
                                     },
@@ -342,7 +351,7 @@ export const categoriesSettings = async (stateManager: SourceStateManager, _requ
     const missedSelected = selected.filter((id) => !known.includes(id));
     const options = known.concat(missedSelected);
 
-    return App.createDUISelect({
+    return ui.createDUISelect({
         id: "CategoriesSelection",
         label: "Categories",
         allowsMultiselect: true,
@@ -352,7 +361,7 @@ export const categoriesSettings = async (stateManager: SourceStateManager, _requ
             const cats = await getServerCategories(stateManager);
             return getCategoryNameFromId(cats, option) ?? "";
         },
-        value: createBinding({
+        value: ui.createDUIBinding({
             async get() {
                 return await getSelectedCategories(stateManager)
             },
@@ -391,7 +400,7 @@ export const sourceSettings = async (stateManager: SourceStateManager, _requestM
         }
     }
 
-    return App.createDUISelect({
+    return ui.createDUISelect({
         id: "SourcesSelection",
         label: "Sources",
         allowsMultiselect: true,
@@ -400,7 +409,7 @@ export const sourceSettings = async (stateManager: SourceStateManager, _requestM
             const sources = await getServerSources(stateManager);
             return getSourceNameFromId(sources, option);
         },
-        value: createBinding({
+        value: ui.createDUIBinding({
             async get() {
                 return await getSelectedSources(stateManager)
             },
@@ -426,13 +435,13 @@ export const languageSettings = async (stateManager: SourceStateManager): Promis
         return true;
     });
 
-    return App.createDUISelect({
+    return ui.createDUISelect({
         id: "languageSelection",
         label: "Languages",
         allowsMultiselect: true,
         options: uniqueOptions,
         labelResolver: async (option) => getLanguageName(option),
-        value: createBinding({
+        value: ui.createDUIBinding({
             async get() {
                 return await getSelectedLanguages(stateManager)
             },
@@ -447,7 +456,7 @@ export const languageSettings = async (stateManager: SourceStateManager): Promis
 // Reset settings button
 // ---------------------------------------------------------------------------
 export const resetSettingsButton = async (stateManager: SourceStateManager): Promise<DUIButton> => {
-    return App.createDUIButton({
+    return ui.createDUIButton({
         id: "resetSettingsButton",
         label: "Reset Settings",
         onTap: async () => {

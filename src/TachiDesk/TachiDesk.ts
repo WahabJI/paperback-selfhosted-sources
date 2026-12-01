@@ -29,6 +29,7 @@ import {
     retain,
     serverAddressSettings,
     sourceSettings,
+    ui,
 } from "./Settings";
 
 import {
@@ -66,7 +67,7 @@ export const TachiDeskInfo: SourceInfo = {
     description: 'Paperback extension which aims to bridge all of Tachidesks features and the Paperback App. (GraphQL)',
     icon: 'icon.png',
     name: 'Tachidesk',
-    version: '3.1.0',
+    version: '3.1.1',
     websiteBaseURL: "https://github.com/Suwayomi/Tachidesk-Server",
     contentRating: ContentRating.EVERYONE,
     sourceTags: [
@@ -291,7 +292,7 @@ export class TachiDesk implements PaperbackExtensionBase, MangaProgressProviding
 
     // Settings
     async getSourceMenu(): Promise<DUISection> {
-        return App.createDUISection({
+        return ui.createDUISection({
             id: "main",
             header: "Source Settings",
             footer: "IMPORTANT NOTE: settings are more stable if you wait for your homepage section to load.",
@@ -777,7 +778,7 @@ export class TachiDesk implements PaperbackExtensionBase, MangaProgressProviding
     }
 
     async getMangaProgressManagementForm(_mangaId: string): Promise<DUIForm> {
-        return App.createDUIForm({
+        return ui.createDUIForm({
             sections: async () => {
                 return []
             },

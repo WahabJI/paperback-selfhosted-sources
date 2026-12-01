@@ -375,6 +375,46 @@ export async function testGraphQL(
 }
 
 
+// Human-readable result for the "Test Server" button: reachability, version,
+// login status and how many sources the server has.
+export async function describeServerTest(
+    stateManager: SourceStateManager,
+    requestManager: RequestManager
+): Promise<string> {
+    const url = await getServerURL(stateManager)
+    const authOn = await getAuthState(stateManager)
+    const user = authOn ? await getUsername(stateManager) : ""
+
+    try {
+        const result = await graphqlRequest(stateManager, requestManager, `
+            query TestServer {
+                aboutServer { name version }
+                sources { totalCount }
+            }
+        `)
+        const about = result?.data?.aboutServer
+        const sourceCount = result?.data?.sources?.totalCount
+
+        const parts: string[] = [`Server working: ${about?.name ?? "server"} ${about?.version ?? ""}`.trim()]
+        parts.push(authOn ? `Authenticated as ${user || "(no username set)"}` : "No login used (Authorization is off)")
+        if (typeof sourceCount === "number") {
+            parts.push(`${sourceCount} sources available`)
+        }
+        return "OK: " + parts.join(" | ")
+    } catch (e) {
+        const message = e instanceof Error ? e.message : String(e)
+        if (message.startsWith("Unauthorized")) {
+            return authOn
+                ? "FAILED: server reachable but the login was rejected. Check the username and password."
+                : "FAILED: server reachable but it needs a login. Turn Authorization on and enter your username and password."
+        }
+        if (message.startsWith("Failed to reach")) {
+            return `FAILED: could not reach ${url} . Check the address (https://, no port) and your connection.`
+        }
+        return `FAILED: ${message.replace(/\\r|\\n|\r|\n/g, " ").slice(0, 160)}`
+    }
+}
+
 export async function makeRequest(
     stateManager: SourceStateManager,
     requestManager: RequestManager,
