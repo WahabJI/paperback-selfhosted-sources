@@ -1,7 +1,7 @@
 {
-  "name": "tachidesk-paperback-ext",
+  "name": "paperback-selfhosted-sources",
   "version": "1.0.0",
-  "repositoryName": "Tachidesk Extension",
+  "repositoryName": "Self-hosted Sources",
   "description": "Community maintained Paperback extension repository",
   "main": "index.js",
   "scripts": {

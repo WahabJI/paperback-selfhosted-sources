@@ -1,7 +1,11 @@
 <!-- ## Warning: Project is not being maintained!
 **The original maintainer doesn't own the device to maintain this repo anymore thus this repo is archived, contact us on [Suwayomi discord](https://discord.gg/DDZdqZWaHA) if you want become a maintainer ^^** -->
 
-# Tachidesk Paperback Extension
+# Self-hosted sources for Paperback (Tachidesk + Komga)
+
+Two Paperback 0.8 sources in one repository: **Tachidesk** (search and read live through a Suwayomi server) and **Komga** (read chapters saved on a Komga server). Details of this fork are at the bottom. The Tachidesk part below is the original project's README.
+
+## Tachidesk extension
 <img src="https://user-images.githubusercontent.com/47613715/230618874-1d8bef58-382a-483e-9a4d-377714648965.png" alt="drawing" width="200"/>
 
 This  [Paperback](https://paperback.moe/) extension lets you use Tachiyomi extensions on iOS!
@@ -40,4 +44,4 @@ This  [Paperback](https://paperback.moe/) extension lets you use Tachiyomi exten
   Original authors: Lemon, Faizan Durrani and the Paperback team.
 
 Add this repository once in Paperback to get both:
-`https://wahabji.github.io/tachidesk-paperback-ext/`
+`https://wahabji.github.io/paperback-selfhosted-sources/`
