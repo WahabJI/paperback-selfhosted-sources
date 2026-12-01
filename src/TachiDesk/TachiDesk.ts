@@ -26,6 +26,7 @@ import {
     categoriesSettings,
     languageSettings,
     resetSettingsButton,
+    retain,
     serverAddressSettings,
     sourceSettings,
 } from "./Settings";
@@ -295,14 +296,14 @@ export class TachiDesk implements PaperbackExtensionBase, MangaProgressProviding
             header: "Source Settings",
             footer: "IMPORTANT NOTE: settings are more stable if you wait for your homepage section to load.",
             isHidden: false,
-            rows: async () => [
+            rows: async () => retain([
                 serverAddressSettings(this.stateManager, this.requestManager),
                 HomepageSettings(this.stateManager, this.requestManager),
                 await categoriesSettings(this.stateManager, this.requestManager),
                 await languageSettings(this.stateManager),
                 await sourceSettings(this.stateManager, this.requestManager),
                 await resetSettingsButton(this.stateManager)
-            ]
+            ])
         })
     }
 
