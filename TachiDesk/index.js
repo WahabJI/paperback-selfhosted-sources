@@ -2482,7 +2482,7 @@ exports.write = function (buffer, value, offset, isLE, mLen, nBytes) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getServerGraphQL = exports.getServerAPI = exports.getServerURL = exports.setServerURL = exports.resetSettings = exports.languages = exports.rowStyles = exports.DEFAULT_SOURCE_ROW_STYLE = exports.DEFAULT_CATEGORY_ROW_STYLE = exports.DEFAULT_UPDATED_ROW_STYLE = exports.DEFAULT_SOURCE_ROW_STATE = exports.DEFAULT_CATEGORY_ROW_STATE = exports.DEFAULT_UPDATED_ROW_STATE = exports.DEFAULT_MANGA_PER_ROW = exports.DEFAULT_SELECTED_LANGUAGES = exports.DEFAULT_SELECTED_SOURCES = exports.DEFAULT_SERVER_SOURCES = exports.DEFAULT_SERVER_SOURCE = exports.DEFAULT_SELECTED_CATEGORIES = exports.DEFAULT_SERVER_CATEGORIES = exports.DEFAULT_SERVER_CATEGORY = exports.DEFAULT_PASSWORD = exports.DEFAULT_USERNAME = exports.DEFAULT_AUTH_STRING = exports.DEFAULT_AUTH_STATE = exports.DEFAULT_SERVER_GRAPHQL = exports.DEFAULT_SERVER_API = exports.DEFAULT_GRAPHQL_ENDPOINT = exports.DEFAULT_API_ENDPOINT = exports.DEFAULT_SERVER_URL = exports.SOURCE_ROW_STYLE_KEY = exports.CATEGORY_ROW_STYLE_KEY = exports.UPDATED_ROW_STYLE_KEY = exports.SOURCE_ROW_STATE_KEY = exports.CATEGORY_ROW_STATE_KEY = exports.UPDATED_ROW_STATE_KEY = exports.MANGA_PER_ROW_KEY = exports.SELECTED_LANGUAGES_KEY = exports.SELECTED_SOURCES_KEY = exports.SERVER_SOURCES_KEY = exports.SELECTED_CATEGORIES_KEY = exports.SERVER_CATEGORIES_KEY = exports.PASSWORD_KEY = exports.USERNAME_KEY = exports.AUTH_STRING_KEY = exports.AUTH_STATE_KEY = exports.SERVER_GRAPHQL_KEY = exports.SERVER_API_KEY = exports.SERVER_URL_KEY = exports.serverUnavailableMangaTiles = void 0;
-exports.v1Migration = exports.getSelectedLanguages = exports.setSelectedLanguages = exports.getLanguageName = exports.getLanguageCodes = exports.getServerLanguages = exports.getSourceRowStyle = exports.setSourceRowStyle = exports.getCategoryRowStyle = exports.setCategoryRowStyle = exports.getUpdatedRowStyle = exports.setUpdatedRowStyle = exports.getSourceRowState = exports.setSourceRowState = exports.getCategoryRowState = exports.setCategoryRowState = exports.getUpdatedRowState = exports.setUpdatedRowState = exports.getMangaPerRow = exports.setMangaPerRow = exports.styleResolver = exports.getSourceNameFromId = exports.getSourceFromId = exports.getSourcesIds = exports.getSelectedSources = exports.setSelectedSources = exports.getServerSources = exports.setServerSources = exports.fetchServerSources = exports.getCategoryNameFromId = exports.getCategoryFromId = exports.getCategoriesIds = exports.getSelectedCategories = exports.setSelectedCategories = exports.getServerCategories = exports.setServerCategories = exports.fetchServerCategories = exports.testRequest = exports.makeRequest = exports.testGraphQL = exports.graphqlRequest = exports.getPassword = exports.setPassword = exports.getUsername = exports.setUsername = exports.getAuthString = exports.setAuthString = exports.getAuthState = exports.setAuthState = void 0;
+exports.v1Migration = exports.getSelectedLanguages = exports.setSelectedLanguages = exports.getLanguageName = exports.getLanguageCodes = exports.getServerLanguages = exports.getSourceRowStyle = exports.setSourceRowStyle = exports.getCategoryRowStyle = exports.setCategoryRowStyle = exports.getUpdatedRowStyle = exports.setUpdatedRowStyle = exports.getSourceRowState = exports.setSourceRowState = exports.getCategoryRowState = exports.setCategoryRowState = exports.getUpdatedRowState = exports.setUpdatedRowState = exports.getMangaPerRow = exports.setMangaPerRow = exports.styleResolver = exports.getSourceNameFromId = exports.getSourceFromId = exports.getSourcesIds = exports.getSelectedSources = exports.setSelectedSources = exports.getServerSources = exports.setServerSources = exports.fetchServerSources = exports.getCategoryNameFromId = exports.getCategoryFromId = exports.getCategoriesIds = exports.getSelectedCategories = exports.setSelectedCategories = exports.getServerCategories = exports.setServerCategories = exports.fetchServerCategories = exports.testRequest = exports.makeRequest = exports.describeServerTest = exports.testGraphQL = exports.graphqlRequest = exports.getPassword = exports.setPassword = exports.getUsername = exports.setUsername = exports.getAuthString = exports.setAuthString = exports.getAuthState = exports.setAuthState = void 0;
 function serverUnavailableMangaTiles() {
     return [
         App.createPartialSourceManga({
@@ -2756,6 +2756,42 @@ async function testGraphQL(stateManager, requestManager) {
     }
 }
 exports.testGraphQL = testGraphQL;
+// Human-readable result for the "Test Server" button: reachability, version,
+// login status and how many sources the server has.
+async function describeServerTest(stateManager, requestManager) {
+    const url = await getServerURL(stateManager);
+    const authOn = await getAuthState(stateManager);
+    const user = authOn ? await getUsername(stateManager) : "";
+    try {
+        const result = await graphqlRequest(stateManager, requestManager, `
+            query TestServer {
+                aboutServer { name version }
+                sources { totalCount }
+            }
+        `);
+        const about = result?.data?.aboutServer;
+        const sourceCount = result?.data?.sources?.totalCount;
+        const parts = [`Server working: ${about?.name ?? "server"} ${about?.version ?? ""}`.trim()];
+        parts.push(authOn ? `Authenticated as ${user || "(no username set)"}` : "No login used (Authorization is off)");
+        if (typeof sourceCount === "number") {
+            parts.push(`${sourceCount} sources available`);
+        }
+        return "OK: " + parts.join(" | ");
+    }
+    catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (message.startsWith("Unauthorized")) {
+            return authOn
+                ? "FAILED: server reachable but the login was rejected. Check the username and password."
+                : "FAILED: server reachable but it needs a login. Turn Authorization on and enter your username and password.";
+        }
+        if (message.startsWith("Failed to reach")) {
+            return `FAILED: could not reach ${url} . Check the address (https://, no port) and your connection.`;
+        }
+        return `FAILED: ${message.replace(/\\r|\\n|\r|\n/g, " ").slice(0, 160)}`;
+    }
+}
+exports.describeServerTest = describeServerTest;
 async function makeRequest(stateManager, requestManager, apiEndpoint, method = "GET", data, headers = {}) {
     const serverAPI = await getServerAPI(stateManager);
     const request = App.createRequest({
@@ -3085,7 +3121,7 @@ exports.v1Migration = v1Migration;
 },{"buffer":63}],66:[function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resetSettingsButton = exports.languageSettings = exports.sourceSettings = exports.categoriesSettings = exports.HomepageSettings = exports.serverAddressSettings = exports.retain = void 0;
+exports.resetSettingsButton = exports.languageSettings = exports.sourceSettings = exports.categoriesSettings = exports.HomepageSettings = exports.serverAddressSettings = exports.ui = exports.retain = void 0;
 const Common_1 = require("./Common");
 // ---------------------------------------------------------------------------
 // Keep DUI objects reachable from JS.
@@ -3105,15 +3141,28 @@ function retain(value) {
     return value;
 }
 exports.retain = retain;
-const createBinding = (binding) => retain(App.createDUIBinding(binding));
+// Every DUI object the settings screens create goes through here so it is held (see retain).
+exports.ui = {
+    createDUIBinding: (o) => retain(App.createDUIBinding(o)),
+    createDUIButton: (o) => retain(App.createDUIButton(o)),
+    createDUIForm: (o) => retain(App.createDUIForm(o)),
+    createDUIInputField: (o) => retain(App.createDUIInputField(o)),
+    createDUILabel: (o) => retain(App.createDUILabel(o)),
+    createDUINavigationButton: (o) => retain(App.createDUINavigationButton(o)),
+    createDUISection: (o) => retain(App.createDUISection(o)),
+    createDUISecureInputField: (o) => retain(App.createDUISecureInputField(o)),
+    createDUISelect: (o) => retain(App.createDUISelect(o)),
+    createDUIStepper: (o) => retain(App.createDUIStepper(o)),
+    createDUISwitch: (o) => retain(App.createDUISwitch(o))
+};
 // ---------------------------------------------------------------------------
 // Server settings page (URL + Auth)
 // ---------------------------------------------------------------------------
 const serverAddressSettings = (stateManager, requestManager) => {
-    return App.createDUINavigationButton({
+    return exports.ui.createDUINavigationButton({
         id: "serverSettings",
         label: "Server Settings",
-        form: App.createDUIForm({
+        form: exports.ui.createDUIForm({
             onSubmit: async () => {
                 await (0, Common_1.setServerURL)(stateManager, await (0, Common_1.getServerURL)(stateManager), false);
                 try {
@@ -3129,17 +3178,17 @@ const serverAddressSettings = (stateManager, requestManager) => {
                 }
             },
             sections: async () => {
-                let testResults = "Click on the button!";
+                let testResults = "Tap Test Server to check the connection and login";
                 return [
-                    App.createDUISection({
+                    exports.ui.createDUISection({
                         id: "urlSection",
                         header: "Server Address",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUIInputField({
+                            exports.ui.createDUIInputField({
                                 id: "urlInputField",
                                 label: "Server URL",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getServerURL)(stateManager);
                                     },
@@ -3148,41 +3197,35 @@ const serverAddressSettings = (stateManager, requestManager) => {
                                     }
                                 })
                             }),
-                            App.createDUIButton({
+                            exports.ui.createDUIButton({
                                 id: "testServerButton",
                                 label: "Test Server",
                                 onTap: async () => {
                                     console.log('Testing server');
                                     try {
-                                        const value = await (0, Common_1.testRequest)(stateManager, requestManager);
-                                        if (value instanceof Error) {
-                                            testResults = `Error: ${value.message}`;
-                                        }
-                                        else {
-                                            testResults = `Response: ${JSON.stringify(value)}`;
-                                        }
+                                        testResults = await (0, Common_1.describeServerTest)(stateManager, requestManager);
                                     }
                                     catch (e) {
-                                        testResults = `Error: ${e instanceof Error ? e.message : String(e)}`;
+                                        testResults = `FAILED: ${e instanceof Error ? e.message : String(e)}`;
                                     }
                                     console.log(`Test results: ${testResults}`);
                                 }
                             }),
-                            App.createDUILabel({
+                            exports.ui.createDUILabel({
                                 id: "test_label",
                                 label: testResults,
                             })
                         ]
                     }),
-                    App.createDUISection({
+                    exports.ui.createDUISection({
                         id: "authSettings",
                         header: "Authorization",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            exports.ui.createDUISwitch({
                                 id: "authStateSwitch",
                                 label: "Enabled",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getAuthState)(stateManager);
                                     },
@@ -3191,10 +3234,10 @@ const serverAddressSettings = (stateManager, requestManager) => {
                                     }
                                 })
                             }),
-                            App.createDUIInputField({
+                            exports.ui.createDUIInputField({
                                 id: "UsernameInputField",
                                 label: "Username",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getUsername)(stateManager);
                                     },
@@ -3203,10 +3246,10 @@ const serverAddressSettings = (stateManager, requestManager) => {
                                     }
                                 })
                             }),
-                            App.createDUISecureInputField({
+                            exports.ui.createDUISecureInputField({
                                 id: "passwordInputField",
                                 label: "Password",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getPassword)(stateManager);
                                     },
@@ -3227,22 +3270,22 @@ exports.serverAddressSettings = serverAddressSettings;
 // Homepage settings page
 // ---------------------------------------------------------------------------
 const HomepageSettings = (stateManager, _requestManager) => {
-    return App.createDUINavigationButton({
+    return exports.ui.createDUINavigationButton({
         id: "homepageSettings",
         label: "Homepage Settings",
-        form: App.createDUIForm({
+        form: exports.ui.createDUIForm({
             sections: async () => {
                 return [
-                    App.createDUISection({
+                    exports.ui.createDUISection({
                         id: "mangaPerRowSection",
                         header: "Manga Per Row",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUIStepper({
+                            exports.ui.createDUIStepper({
                                 id: "mangaPerRowStepper",
                                 label: "",
                                 min: 0,
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getMangaPerRow)(stateManager);
                                     },
@@ -3253,15 +3296,15 @@ const HomepageSettings = (stateManager, _requestManager) => {
                             })
                         ]
                     }),
-                    App.createDUISection({
+                    exports.ui.createDUISection({
                         id: "updatedRowSection",
                         header: "Updated Feed",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            exports.ui.createDUISwitch({
                                 id: "updatedRowStateSwitch",
                                 label: "Show",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getUpdatedRowState)(stateManager);
                                     },
@@ -3270,12 +3313,12 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                     }
                                 })
                             }),
-                            App.createDUISelect({
+                            exports.ui.createDUISelect({
                                 id: "updatedRowStyleSelect",
                                 label: "Style",
                                 options: Common_1.rowStyles,
                                 allowsMultiselect: false,
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getUpdatedRowStyle)(stateManager);
                                     },
@@ -3287,15 +3330,15 @@ const HomepageSettings = (stateManager, _requestManager) => {
                             })
                         ]
                     }),
-                    App.createDUISection({
+                    exports.ui.createDUISection({
                         id: "categoryRowSection",
                         header: "Library Categories",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            exports.ui.createDUISwitch({
                                 id: "categoryRowStateSwitch",
                                 label: "Show",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getCategoryRowState)(stateManager);
                                     },
@@ -3304,12 +3347,12 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                     }
                                 })
                             }),
-                            App.createDUISelect({
+                            exports.ui.createDUISelect({
                                 id: "categoryRowStyleSelect",
                                 label: "Style",
                                 options: Common_1.rowStyles,
                                 allowsMultiselect: false,
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getCategoryRowStyle)(stateManager);
                                     },
@@ -3321,15 +3364,15 @@ const HomepageSettings = (stateManager, _requestManager) => {
                             }),
                         ]
                     }),
-                    App.createDUISection({
+                    exports.ui.createDUISection({
                         id: "sourceRowSection",
                         header: "Sources",
                         isHidden: false,
                         rows: async () => [
-                            App.createDUISwitch({
+                            exports.ui.createDUISwitch({
                                 id: "sourceRowStateSwitch",
                                 label: "Show",
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getSourceRowState)(stateManager);
                                     },
@@ -3338,12 +3381,12 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                     }
                                 })
                             }),
-                            App.createDUISelect({
+                            exports.ui.createDUISelect({
                                 id: "sourceRowStyleSelect",
                                 label: "Style",
                                 options: Common_1.rowStyles,
                                 allowsMultiselect: false,
-                                value: createBinding({
+                                value: exports.ui.createDUIBinding({
                                     async get() {
                                         return await (0, Common_1.getSourceRowStyle)(stateManager);
                                     },
@@ -3372,7 +3415,7 @@ const categoriesSettings = async (stateManager, _requestManager) => {
     const known = (0, Common_1.getCategoriesIds)(serverCategories);
     const missedSelected = selected.filter((id) => !known.includes(id));
     const options = known.concat(missedSelected);
-    return App.createDUISelect({
+    return exports.ui.createDUISelect({
         id: "CategoriesSelection",
         label: "Categories",
         allowsMultiselect: true,
@@ -3382,7 +3425,7 @@ const categoriesSettings = async (stateManager, _requestManager) => {
             const cats = await (0, Common_1.getServerCategories)(stateManager);
             return (0, Common_1.getCategoryNameFromId)(cats, option) ?? "";
         },
-        value: createBinding({
+        value: exports.ui.createDUIBinding({
             async get() {
                 return await (0, Common_1.getSelectedCategories)(stateManager);
             },
@@ -3417,7 +3460,7 @@ const sourceSettings = async (stateManager, _requestManager) => {
             options.push(id);
         }
     }
-    return App.createDUISelect({
+    return exports.ui.createDUISelect({
         id: "SourcesSelection",
         label: "Sources",
         allowsMultiselect: true,
@@ -3426,7 +3469,7 @@ const sourceSettings = async (stateManager, _requestManager) => {
             const sources = await (0, Common_1.getServerSources)(stateManager);
             return (0, Common_1.getSourceNameFromId)(sources, option);
         },
-        value: createBinding({
+        value: exports.ui.createDUIBinding({
             async get() {
                 return await (0, Common_1.getSelectedSources)(stateManager);
             },
@@ -3451,13 +3494,13 @@ const languageSettings = async (stateManager) => {
         seen.add(l);
         return true;
     });
-    return App.createDUISelect({
+    return exports.ui.createDUISelect({
         id: "languageSelection",
         label: "Languages",
         allowsMultiselect: true,
         options: uniqueOptions,
         labelResolver: async (option) => (0, Common_1.getLanguageName)(option),
-        value: createBinding({
+        value: exports.ui.createDUIBinding({
             async get() {
                 return await (0, Common_1.getSelectedLanguages)(stateManager);
             },
@@ -3472,7 +3515,7 @@ exports.languageSettings = languageSettings;
 // Reset settings button
 // ---------------------------------------------------------------------------
 const resetSettingsButton = async (stateManager) => {
-    return App.createDUIButton({
+    return exports.ui.createDUIButton({
         id: "resetSettingsButton",
         label: "Reset Settings",
         onTap: async () => {
@@ -3494,7 +3537,7 @@ exports.TachiDeskInfo = {
     description: 'Paperback extension which aims to bridge all of Tachidesks features and the Paperback App. (GraphQL)',
     icon: 'icon.png',
     name: 'Tachidesk',
-    version: '3.1.0',
+    version: '3.1.1',
     websiteBaseURL: "https://github.com/Suwayomi/Tachidesk-Server",
     contentRating: types_1.ContentRating.EVERYONE,
     sourceTags: [
@@ -3700,7 +3743,7 @@ class TachiDesk {
     }
     // Settings
     async getSourceMenu() {
-        return App.createDUISection({
+        return Settings_1.ui.createDUISection({
             id: "main",
             header: "Source Settings",
             footer: "IMPORTANT NOTE: settings are more stable if you wait for your homepage section to load.",
@@ -4122,7 +4165,7 @@ class TachiDesk {
         });
     }
     async getMangaProgressManagementForm(_mangaId) {
-        return App.createDUIForm({
+        return Settings_1.ui.createDUIForm({
             sections: async () => {
                 return [];
             },
