@@ -3085,8 +3085,27 @@ exports.v1Migration = v1Migration;
 },{"buffer":63}],66:[function(require,module,exports){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resetSettingsButton = exports.languageSettings = exports.sourceSettings = exports.categoriesSettings = exports.HomepageSettings = exports.serverAddressSettings = void 0;
+exports.resetSettingsButton = exports.languageSettings = exports.sourceSettings = exports.categoriesSettings = exports.HomepageSettings = exports.serverAddressSettings = exports.retain = void 0;
 const Common_1 = require("./Common");
+// ---------------------------------------------------------------------------
+// Keep DUI objects reachable from JS.
+// The app holds the form bindings/callbacks only through weak JSManagedValue
+// references; if JavaScriptCore collects them first, the app logs
+// "JSManagedValue was released" and has been seen to crash right after.
+// Holding the most recent objects here keeps them alive while a settings
+// screen can still be open. The list is capped so it cannot grow forever.
+// ---------------------------------------------------------------------------
+const KEEP_ALIVE_LIMIT = 400;
+const keepAlive = [];
+function retain(value) {
+    keepAlive.push(value);
+    if (keepAlive.length > KEEP_ALIVE_LIMIT) {
+        keepAlive.splice(0, keepAlive.length - KEEP_ALIVE_LIMIT);
+    }
+    return value;
+}
+exports.retain = retain;
+const createBinding = (binding) => retain(App.createDUIBinding(binding));
 // ---------------------------------------------------------------------------
 // Server settings page (URL + Auth)
 // ---------------------------------------------------------------------------
@@ -3104,8 +3123,9 @@ const serverAddressSettings = (stateManager, requestManager) => {
                     await (0, Common_1.setServerCategories)(stateManager, serverCategories);
                 }
                 catch (e) {
+                    // Do not throw out of onSubmit: a rejected login used to surface here and the
+                    // app was seen to crash straight after. Use "Test Server" to see the reason.
                     console.log(`Server settings submit failed: ${e}`);
-                    throw new Error(`Failed to fetch server. ${e instanceof Error ? e.message : ''}`);
                 }
             },
             sections: async () => {
@@ -3119,7 +3139,7 @@ const serverAddressSettings = (stateManager, requestManager) => {
                             App.createDUIInputField({
                                 id: "urlInputField",
                                 label: "Server URL",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getServerURL)(stateManager);
                                     },
@@ -3162,7 +3182,7 @@ const serverAddressSettings = (stateManager, requestManager) => {
                             App.createDUISwitch({
                                 id: "authStateSwitch",
                                 label: "Enabled",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getAuthState)(stateManager);
                                     },
@@ -3174,7 +3194,7 @@ const serverAddressSettings = (stateManager, requestManager) => {
                             App.createDUIInputField({
                                 id: "UsernameInputField",
                                 label: "Username",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getUsername)(stateManager);
                                     },
@@ -3186,7 +3206,7 @@ const serverAddressSettings = (stateManager, requestManager) => {
                             App.createDUISecureInputField({
                                 id: "passwordInputField",
                                 label: "Password",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getPassword)(stateManager);
                                     },
@@ -3222,7 +3242,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                 id: "mangaPerRowStepper",
                                 label: "",
                                 min: 0,
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getMangaPerRow)(stateManager);
                                     },
@@ -3241,7 +3261,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                             App.createDUISwitch({
                                 id: "updatedRowStateSwitch",
                                 label: "Show",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getUpdatedRowState)(stateManager);
                                     },
@@ -3255,7 +3275,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                 label: "Style",
                                 options: Common_1.rowStyles,
                                 allowsMultiselect: false,
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getUpdatedRowStyle)(stateManager);
                                     },
@@ -3275,7 +3295,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                             App.createDUISwitch({
                                 id: "categoryRowStateSwitch",
                                 label: "Show",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getCategoryRowState)(stateManager);
                                     },
@@ -3289,7 +3309,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                 label: "Style",
                                 options: Common_1.rowStyles,
                                 allowsMultiselect: false,
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getCategoryRowStyle)(stateManager);
                                     },
@@ -3309,7 +3329,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                             App.createDUISwitch({
                                 id: "sourceRowStateSwitch",
                                 label: "Show",
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getSourceRowState)(stateManager);
                                     },
@@ -3323,7 +3343,7 @@ const HomepageSettings = (stateManager, _requestManager) => {
                                 label: "Style",
                                 options: Common_1.rowStyles,
                                 allowsMultiselect: false,
-                                value: App.createDUIBinding({
+                                value: createBinding({
                                     async get() {
                                         return await (0, Common_1.getSourceRowStyle)(stateManager);
                                     },
@@ -3362,7 +3382,7 @@ const categoriesSettings = async (stateManager, _requestManager) => {
             const cats = await (0, Common_1.getServerCategories)(stateManager);
             return (0, Common_1.getCategoryNameFromId)(cats, option) ?? "";
         },
-        value: App.createDUIBinding({
+        value: createBinding({
             async get() {
                 return await (0, Common_1.getSelectedCategories)(stateManager);
             },
@@ -3406,7 +3426,7 @@ const sourceSettings = async (stateManager, _requestManager) => {
             const sources = await (0, Common_1.getServerSources)(stateManager);
             return (0, Common_1.getSourceNameFromId)(sources, option);
         },
-        value: App.createDUIBinding({
+        value: createBinding({
             async get() {
                 return await (0, Common_1.getSelectedSources)(stateManager);
             },
@@ -3437,7 +3457,7 @@ const languageSettings = async (stateManager) => {
         allowsMultiselect: true,
         options: uniqueOptions,
         labelResolver: async (option) => (0, Common_1.getLanguageName)(option),
-        value: App.createDUIBinding({
+        value: createBinding({
             async get() {
                 return await (0, Common_1.getSelectedLanguages)(stateManager);
             },
@@ -3685,14 +3705,14 @@ class TachiDesk {
             header: "Source Settings",
             footer: "IMPORTANT NOTE: settings are more stable if you wait for your homepage section to load.",
             isHidden: false,
-            rows: async () => [
+            rows: async () => (0, Settings_1.retain)([
                 (0, Settings_1.serverAddressSettings)(this.stateManager, this.requestManager),
                 (0, Settings_1.HomepageSettings)(this.stateManager, this.requestManager),
                 await (0, Settings_1.categoriesSettings)(this.stateManager, this.requestManager),
                 await (0, Settings_1.languageSettings)(this.stateManager),
                 await (0, Settings_1.sourceSettings)(this.stateManager, this.requestManager),
                 await (0, Settings_1.resetSettingsButton)(this.stateManager)
-            ]
+            ])
         });
     }
     // share URL
