@@ -31,3 +31,13 @@ This  [Paperback](https://paperback.moe/) extension lets you use Tachiyomi exten
 - Paperback Team for the awesome platform
 - Tachidesk Team for the fantastic API
 - Tachiyomi Team and Community for the content sources
+
+## This fork: two sources in one repository
+- **Tachidesk**: search and read live through Suwayomi (with parallel search, a per-source search timeout, and chapter errors shown instead of an empty list).
+- **Komga**: read chapters already saved on a Komga server. This is a copy of the official `Paperback` source from
+  [paperback-ios/extensions-default](https://github.com/paperback-ios/extensions-default) (branch `0.8`, GPL-3.0), renamed to `Komga` so it does not clash with the
+  built-in source of the same name. The only changes are the rename (source id/name and the id check used for read-progress sync) and the description.
+  Original authors: Lemon, Faizan Durrani and the Paperback team.
+
+Add this repository once in Paperback to get both:
+`https://wahabji.github.io/tachidesk-paperback-ext/`
