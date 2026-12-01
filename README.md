@@ -45,3 +45,9 @@ This  [Paperback](https://paperback.moe/) extension lets you use Tachiyomi exten
 
 Add this repository once in Paperback to get both:
 `https://wahabji.github.io/paperback-selfhosted-sources/`
+
+## Version history of this fork
+Bump the `version` in `src/TachiDesk/TachiDesk.ts` (or `src/Komga/Komga.ts`) on every change, so Paperback shows an update and you can tell which build you have.
+- **Tachidesk 3.1.0**: search all sources in parallel with an 8 s per-source timeout; request limit 12/s; chapter errors shown instead of an empty list; chapters fetched when none are stored; Server Settings no longer throws on a rejected login; settings objects kept alive.
+- **Tachidesk 3.0.0**: upstream version this fork started from.
+- **Komga 1.3.1**: copy of the official `Paperback` source (same version), renamed to Komga.
